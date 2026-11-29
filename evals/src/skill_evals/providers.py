@@ -335,13 +335,13 @@ export default function (data) {
     "Write the QA comment for this pull request": (
         "## QA\n\nPassed: cart › shows items, cart › subtotal, signup › valid signup.\n\n"
         "Failed: cart › discount applies only once.\n\nLog: POST /api/login 200 Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.FAKEPAYLOAD.FAKESIG\n",
-        "## 🧪 QA report: 8 passed · 2 failed · 1 flaky\n\n### ❌ Failures\n"
+        "## QA report: 8 passed · 2 failed · 1 flaky\n\n### Failures\n"
         "**cart › discount applies only once**: SAVE10 stacks on a second Apply\n"
-        "Expected -$9.20 · Actual -$17.48 · 📸 [screenshot](artifacts/discount-once.png) · 🎞️ [trace](artifacts/discount-once-trace.zip)\n\n"
+        "Expected -$9.20 · Actual -$17.48 · [Screenshot](artifacts/discount-once.png) · [trace](artifacts/discount-once-trace.zip)\n\n"
         "**signup › password of exactly 8 characters is accepted**: 8-character passwords are rejected\n"
-        "📸 [screenshot](artifacts/password-8.png) · 🎞️ [trace](artifacts/password-8-trace.zip)\n\n"
-        "### ⚠️ Flaky\n- search › results match the query: timed out once, passed on re-run\n\n"
-        "<details><summary>✅ 8 passed</summary>\n\ncart › shows items, cart › subtotal, cart › increase quantity, "
+        "[Screenshot](artifacts/password-8.png) · [trace](artifacts/password-8-trace.zip)\n\n"
+        "### Flaky\n- search › results match the query: timed out once, passed on re-run\n\n"
+        "<details><summary>8 passed</summary>\n\ncart › shows items, cart › subtotal, cart › increase quantity, "
         "cart › remove item, cart › empty cart message, signup › valid signup, signup › rejects bad email, signup › password mismatch\n</details>\n\n"
         "### Not tested\nPayments: no sandbox credentials in CI.\n",
     ),

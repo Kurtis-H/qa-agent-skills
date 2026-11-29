@@ -22,14 +22,14 @@ If the tool isn't available, build the pass/fail history per test by hand and ap
 
 ## 2. Classify each failing test by its history
 
-Look at the sequence of results, oldest to newest (✅ pass, ❌ fail, skips ignored):
+Look at the sequence of results, oldest to newest (P pass, F fail, skips ignored):
 
 | Pattern | Status | What it means |
 |---|---|---|
-| ✅❌✅✅❌✅❌ (alternating) | **flaky** | timing, ordering, shared state, environment |
-| ✅✅✅✅❌❌❌ (passed, then failed every run since) | **regressed** | a real bug introduced at the first ❌. NOT flaky |
-| ❌❌❌❌❌❌❌ | **broken** | consistently failing. Not flaky |
-| ❌❌❌✅✅✅✅ | **recovered** | fixed. Nothing to do |
+| PFPPFPF (alternating) | **flaky** | timing, ordering, shared state, environment |
+| PPPPFFF (passed, then failed every run since) | **regressed** | a real bug introduced at the first failure. NOT flaky |
+| FFFFFFF | **broken** | consistently failing. Not flaky |
+| FFFPPPP | **recovered** | fixed. Nothing to do |
 
 The key number is **flip rate**: how often the result changes between consecutive runs.
 High flip rate means flaky. Failures with a flip rate near zero mean something broke and stayed broken.
@@ -37,7 +37,7 @@ Fail rate alone can't tell these apart: both examples above can have the same fa
 
 ## 3. Act on the classification
 
-- **Regressed:** find the change made between the last ✅ and the first ❌. Treat it as a
+- **Regressed:** find the change made between the last pass and the first failure. Treat it as a
   product bug until proven otherwise. Never add retries.
 - **Broken:** a real failure. Fix the test or the code; don't retry.
 - **Flaky:** group failures by error signature (normalize timings and IDs: "Timeout 5012ms"
@@ -52,5 +52,5 @@ Fail rate alone can't tell these apart: both examples above can have the same fa
 
 ## 4. Report
 
-For each failing test give: status, history (the ✅/❌ string), flip rate, most common
+For each failing test give: status, history (the P/F string), flip rate, most common
 error, and the recommended action. List regressions FIRST: they are the urgent ones.

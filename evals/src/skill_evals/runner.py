@@ -76,7 +76,7 @@ def run(tasks: list[dict], provider, skills_dir: str | Path, repeat: int = 3, lo
 
 def markdown(results: list[TaskResult], model: str, repeat: int) -> str:
     lines = [
-        "## 🧪 Skill evaluation",
+        "## Skill evaluation",
         "",
         f"Model `{model}` · {repeat} runs per condition · scores from deterministic graders (code, not an AI judge)",
         "",
@@ -85,7 +85,7 @@ def markdown(results: list[TaskResult], model: str, repeat: int) -> str:
     ]
     for r in results:
         d = r.delta
-        arrow = "🟢" if d > 0.05 else "🔴" if d < -0.05 else "⚪"
+        arrow = "better" if d > 0.05 else "worse" if d < -0.05 else "same"
         lines.append(
             f"| {r.task_id} | `{r.skill}` | {r.mean(r.without):.0%} | {r.mean(r.with_skill):.0%} | {arrow} {d:+.0%} |"
         )

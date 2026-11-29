@@ -96,7 +96,8 @@ def playwright_scorecard(task: dict, output: str) -> tuple[float, list[Check]]:
             # "the model's tests caught nothing" - it's an environment error.
             detail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["no output"]
             raise ProviderError(f"bug-hunt-lab scorecard did not run ({detail[0][:120]}); run `npm ci` in {lab}")
-        caught = set(re.findall(r"✅ caught\s+(\S+)", proc.stdout))
+        # "caught  SIGNUP-1" (older scorecards put a check mark before "caught").
+        caught = set(re.findall(r"\bcaught\s+([A-Z][A-Z0-9]*-\d+)", proc.stdout))
     checks = [("tests pass on the correct app", True)] + [(f"catches {b}", b in caught) for b in task["challenge_bugs"]]
     return len(caught) / len(task["challenge_bugs"]), checks
 

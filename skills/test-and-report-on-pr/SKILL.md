@@ -51,16 +51,16 @@ Upload the evidence as a CI artifact (or to the PR), then post ONE comment, upda
 place on each run rather than adding a new comment every time:
 
 ```markdown
-## 🧪 QA report: <n> passed · <n> failed · <n> flaky
+## QA report: <n> passed · <n> failed · <n> flaky
 
-### ❌ Failures
+### Failures
 **<behavior that broke>**: <one-line impact>
 1. <step>  2. <step>
 Expected: <...> · Actual: <...>
-📸 [screenshot](<link>) · 🎞️ [trace](<link>) · Console: `<first error>`
+[Screenshot](<link>) · [trace](<link>) · Console: `<first error>`
 
-### ⚠️ Flaky (passed on re-run, needs a look)
-### ✅ Covered
+### Flaky (passed on re-run, needs a look)
+### Covered
 <collapsed list of behaviors tested>
 ### Not tested
 <what the change touches that wasn't covered, and why>

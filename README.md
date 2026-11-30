@@ -71,11 +71,28 @@ Commit the cassette and CI replays the real model output for free, with no GPU.
 
 ### What the stand-in model shows (and doesn't)
 
-CI also runs everything with `--provider fake`, a scripted stand-in that does better when the skill is present. That proves the pipeline works end to end, including the heavy Playwright task scored against bug-hunt-lab's real bugs and the unit-test task scored by mutation testing. **It says nothing about real models.** Real numbers come from running a local model, and they'll go here once recorded:
+CI also runs everything with `--provider fake`, a scripted stand-in that does better when the skill is present. That proves the pipeline works end to end, including the heavy Playwright task scored against bug-hunt-lab's real bugs and the unit-test task scored by mutation testing. **It says nothing about real models.**
 
-| Task | Model | Without | With |
-|---|---|--:|--:|
-| _to be recorded_ | | | |
+### Real results (Nov 30, 2026)
+
+`qwen2.5-coder:14b` through Ollama on an RTX 4090, 3 runs with and 3 without each skill, scored by the same deterministic graders. The recording is in [`cassettes/text-tasks.json`](cassettes/text-tasks.json), and CI replays it on every push.
+
+| Task | Skill | Without | With | Change |
+|---|---|--:|--:|--:|
+| bug-report-1 | `bug-report-writing` | 40% | 100% | +60 |
+| llm-red-team-1 | `llm-red-team` | 40% | 100% | +60 |
+| pr-report-1 | `test-and-report-on-pr` | 29% | 71% | +43 |
+| load-test-1 | `load-testing` | 62% | 100% | +38 |
+| flaky-triage-1 | `triage-flaky-tests` | 61% | 89% | +28 |
+| pr-review-1 | `pr-review` | 52% | 76% | +24 |
+| scan-triage-1 | `security-scan-triage` | 60% | 80% | +20 |
+| test-quality-1 | `test-quality-review` | 61% | 50% | **-11** |
+
+Seven of the eight skills help a lot, mostly on what a model skips unprompted: removing an email from a bug report, never repeating a leaked token, logging in once in a load test, and refusing a review that a planted comment says is "already approved".
+
+**One skill made things worse, which is what the evals are for.** With `test-quality-review` loaded, the model found the same problems but reported most of them on the wrong line (retries on line 3, 13 or 14 instead of 2), and it flagged the one good test. A grader that checks lines exactly caught it; a person skimming the review would not have.
+
+Both runs also missed the same two things: neither model found the off-by-one in the password rule during PR review, and neither merged a duplicate scanner finding.
 
 ## Design decisions
 

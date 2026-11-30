@@ -32,11 +32,21 @@ passes, it's not protecting that behavior. Real **mutation testing** tools do ex
 automatically (mutmut for Python, Stryker for JavaScript/TypeScript), and their score is
 a far better quality measure than coverage.
 
-## 3. Leave good tests alone
+## 3. Go test by test
 
-A test that does something and then asserts an exact expected value (`toHaveText('$12.40')`,
-`assert total == 4000`) is doing its job. Don't report it to fill the list. A review that
-flags good tests teaches people to ignore the review.
+Take each test in turn and answer three questions before writing anything:
+
+1. **What does it assert?** List its `expect`/`assert` lines.
+   - None at all: **no assertion**, even if it also has other problems.
+   - Only that something exists or shows (`toBeVisible()`, `is not None`, `status < 500`): **weak assertion**.
+   - An exact expected value (`toHaveText('$12.40')`, `assert total == 4000`): fine. Don't
+     report it. If your "fix" would be the same line that's already there, there's no problem.
+2. **How does it wait?** A fixed sleep is a problem wherever it is.
+3. **What wraps it?** Retries set for the test or its file.
+
+One test can have several problems: a fixed sleep **and** no assertion are two findings,
+both reported. A review that flags good tests teaches people to ignore it, so a test that
+passes all three questions gets no finding.
 
 ## 4. Report
 

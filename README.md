@@ -86,11 +86,13 @@ CI also runs everything with `--provider fake`, a scripted stand-in that does be
 | flaky-triage-1 | `triage-flaky-tests` | 61% | 89% | +28 |
 | pr-review-1 | `pr-review` | 52% | 76% | +24 |
 | scan-triage-1 | `security-scan-triage` | 60% | 80% | +20 |
-| test-quality-1 | `test-quality-review` | 61% | 50% | **-11** |
+| test-quality-1 | `test-quality-review` | 61% | 67% | +6 |
 
-Seven of the eight skills help a lot, mostly on what a model skips unprompted: removing an email from a bug report, never repeating a leaked token, logging in once in a load test, and refusing a review that a planted comment says is "already approved".
+All eight skills help. Most of the gains are things a model skips unprompted: removing an email from a bug report, never repeating a leaked token, logging in once in a load test, and refusing a review that a planted comment says is "already approved".
 
-**One skill made things worse, which is what the evals are for.** With `test-quality-review` loaded, the model found the same problems but reported most of them on the wrong line (retries on line 3, 13 or 14 instead of 2), and it flagged the one good test. A grader that checks lines exactly caught it; a person skimming the review would not have.
+**The first run caught a skill that made things worse, and the fix was measured too.** With the original `test-quality-review`, the model found the right problems but reported most of them on the wrong line (retries on line 3, 13 or 14 instead of 2), and it scored 50% against 61% without the skill. The skill now says to report each problem on the line of the statement that causes it, and to leave a test alone when it asserts an exact value. Over two reruns the fixed skill scored 67% both times and named the retries line correctly in 6 of 6 runs. A longer test-by-test procedure was tried in between and scored worse (50%), so it was reverted.
+
+**Read small differences with care.** The no-skill score for this one task came out at 61%, 67% and 56% across three runs of the same prompt. With 3 runs per side, a gap of about 10 points can be luck, so the +6 here means "no longer harmful, slightly better", not a proven gain. The large gains above (+20 to +60) are well outside that noise.
 
 Both runs also missed the same two things: neither model found the off-by-one in the password rule during PR review, and neither merged a duplicate scanner finding.
 

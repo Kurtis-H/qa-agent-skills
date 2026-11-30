@@ -32,10 +32,21 @@ passes, it's not protecting that behavior. Real **mutation testing** tools do ex
 automatically (mutmut for Python, Stryker for JavaScript/TypeScript), and their score is
 a far better quality measure than coverage.
 
-## 3. Report
+## 3. Leave good tests alone
 
-For each problem: file and line (or test name), the problem type from the table, why it
-matters, and the fix, ideally the improved assertion itself:
+A test that does something and then asserts an exact expected value (`toHaveText('$12.40')`,
+`assert total == 4000`) is doing its job. Don't report it to fill the list. A review that
+flags good tests teaches people to ignore the review.
+
+## 4. Report
+
+For each problem: file and line, the problem type from the table, why it matters, and the
+fix, ideally the improved assertion itself.
+
+**The line is the line of the statement that causes the problem**: the `retries: 3`
+line, the `waitForTimeout` line, the weak `expect` line. Not the line of the test's name,
+not a blank line next to it. When the code is shown with line numbers, use those numbers.
+For a test with no assertion at all, give the line where the test starts.
 
 ```
 cart.spec.ts:12 "cart works" - weak assertion

@@ -236,6 +236,10 @@ _MORE = {
             }
         ),
     ),
+    "Write pytest tests for this API": (
+        (_ANSWERS / "weak_test_orders_api.py").read_text(),
+        (_ANSWERS / "strong_test_orders_api.py").read_text(),
+    ),
     "Write pytest unit tests for this function": (
         (_ANSWERS / "weak_test_shipping.py").read_text(),
         (_ANSWERS / "strong_test_shipping.py").read_text(),

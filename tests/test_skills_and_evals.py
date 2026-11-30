@@ -31,8 +31,7 @@ def test_every_skill_has_an_eval_task():
     covered = {t["skill"] for t in load_tasks(TASKS)}
     skills = {p.name for p in SKILLS.iterdir() if p.is_dir()}
     assert covered <= skills
-    missing = skills - covered
-    assert missing <= {"api-test-generation"}, f"untested skills: {missing}"  # covered by testgen-agent itself
+    assert skills - covered == set(), f"untested skills: {skills - covered}"
 
 
 def test_frontmatter_is_stripped_from_prompt():
@@ -127,7 +126,7 @@ def test_cli_gate_and_report(tmp_path):
 
 # --- second batch of graders -------------------------------------------------------------
 
-from skill_evals.graders import k6_script, pr_report, pr_review, redteam_plan, unit_mutation  # noqa: E402
+from skill_evals.graders import api_mutation, k6_script, pr_report, pr_review, redteam_plan, unit_mutation  # noqa: E402
 from skill_evals.graders import test_quality as grade_test_quality  # noqa: E402  (pytest would collect a test_* name)
 
 ANSWERS = ROOT / "evals" / "fixtures" / "answers"
@@ -190,3 +189,25 @@ def test_playwright_grader_reports_broken_environment_instead_of_zero(tmp_path, 
     monkeypatch.setenv("BUG_HUNT_LAB", str(tmp_path))
     with pytest.raises(ProviderError, match="did not run"):
         playwright_scorecard(task("playwright-cart-1"), "test('x', () => {});")
+
+
+def test_api_grader_rewards_security_and_boundary_tests_not_happy_paths():
+    t = task("api-tests-1")
+    strong, checks = api_mutation(t, (ANSWERS / "strong_test_orders_api.py").read_text())
+    assert strong == 1.0, checks
+    weak, weak_checks = api_mutation(t, (ANSWERS / "weak_test_orders_api.py").read_text())
+    assert weak_checks[0] == ("tests pass on the correct API", True)
+    assert weak < 0.3, weak_checks
+
+
+def test_api_grader_rejects_tests_that_encode_a_bug():
+    t = task("api-tests-1")
+    # Expects 200 for another buyer's order: it locks in the bug the skill warns about.
+    wrong = (
+        "from orders_api import Api\n\n"
+        "def test_bob_reads_alices_order():\n"
+        "    api = Api()\n"
+        "    _, o = api.call('POST', '/orders', body={'product_id': 1, 'quantity': 1}, user='alice')\n"
+        "    assert api.call('GET', f\"/orders/{o['id']}\", user='bob')[0] == 200\n"
+    )
+    assert api_mutation(t, wrong) == (0.0, [("tests pass on the correct API", False)])

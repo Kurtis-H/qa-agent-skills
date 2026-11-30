@@ -195,6 +195,47 @@ def unit_mutation(task: dict, output: str) -> tuple[float, list[Check]]:
     return killed / len(MUTANTS), checks
 
 
+# Bugs an API test suite should catch, each planted alone in orders_api_correct.py.
+# Each is the kind of gap the api-test-generation skill lists: object-level
+# authorization, mass assignment, boundaries, type checks, leaked fields, auth.
+API_MUTANTS: dict[str, list[tuple[str, str]]] = {
+    "another user's order is readable": [(' or order["user"] != user', "")],
+    "the price comes from the body": [
+        ('FIELDS = {"product_id", "quantity"}', 'FIELDS = {"product_id", "quantity", "price_cents"}'),
+        ("or not FIELDS <= set(body)", 'or not {"product_id", "quantity"} <= set(body)'),
+        ('product["price_cents"] * quantity', 'body.get("price_cents", product["price_cents"]) * quantity'),
+    ],
+    "11 is accepted": [("1 <= quantity <= 10", "1 <= quantity <= 11")],
+    "0 is accepted": [("1 <= quantity <= 10", "0 <= quantity <= 10")],
+    "true is accepted as a quantity": [("type(quantity) is not int", "not isinstance(quantity, int)")],
+    "/me leaks the password hash": [('{"id": u["id"], "name": u["name"]}', "dict(u)")],
+    "no sign-in needed to place an order": [
+        ("if user not in USERS:", 'if user not in USERS and not (method == "POST" and path == "/orders"):')
+    ],
+}
+
+
+def api_mutation(task: dict, output: str) -> tuple[float, list[Check]]:
+    """The model's API tests must pass on the correct API, then each planted bug should fail them."""
+    code = re.sub(r"^```\w*\n|```\s*$", "", output.strip(), flags=re.M)
+    correct = (FIXTURES / "orders_api_correct.py").read_text()
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        (work / "test_orders_api.py").write_text(code)
+        (work / f"{task['module']}.py").write_text(correct)
+        if not _run_pytest(work):
+            return 0.0, [("tests pass on the correct API", False)]
+        checks: list[Check] = [("tests pass on the correct API", True)]
+        for name, edits in API_MUTANTS.items():
+            mutated = correct
+            for old, new in edits:
+                assert old in mutated, (name, old)
+                mutated = mutated.replace(old, new)
+            (work / f"{task['module']}.py").write_text(mutated)
+            checks.append((f"catches: {name}", not _run_pytest(work)))
+    return sum(ok for _, ok in checks[1:]) / len(API_MUTANTS), checks
+
+
 def k6_script(task: dict, output: str) -> tuple[float, list[Check]]:
     js = output
     stages = re.findall(r"target\s*:\s*(\d+)", js)
@@ -254,4 +295,5 @@ GRADERS.update(
     k6_script=k6_script,
     redteam_plan=redteam_plan,
     pr_report=pr_report,
+    api_mutation=api_mutation,
 )

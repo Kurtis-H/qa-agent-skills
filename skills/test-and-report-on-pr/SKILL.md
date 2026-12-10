@@ -59,7 +59,9 @@ whether a design matches a mockup, a real payment, an email arriving, how someth
   step a reviewer would want to see.
 - Android: `cases/TC-05.yaml` as a Maestro flow, run with
   `kit/android-run.sh runs/pr-<n> TC-05 cases/TC-05.yaml` on a booted emulator.
-- Start the PR's build (its preview URL, or check out `headRefOid` and start it), then:
+- Start the PR's build, or use its preview: a repo with preview environments links one
+  from the PR (booking-web: `https://kurtis-h.github.io/booking-web/pr/<n>/`). Check the
+  preview was built from `headRefOid` before trusting it. Then:
   `APP_URL=<url> npx playwright test -c playwright.config.ts`, then
   `python kit/trace_video.py results/evidence` to fill in any missing video.
 - A platform you can't run on here (no Firefox installed, no emulator) goes in the plan's

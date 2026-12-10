@@ -15,7 +15,7 @@ AI agents write tests, triage failures and file bugs, but they don't know how a 
 | [`unit-and-integration-tests`](skills/unit-and-integration-tests/SKILL.md) | Write developer-side tests that pin behavior at its edges, stay fast and isolated, and survive mutation testing | |
 | [`api-test-generation`](skills/api-test-generation/SKILL.md) | Test APIs by hand or from a spec: contracts, auth (other users' IDs), mass assignment, concurrency, fuzzing, and never rewrite an expectation to match a bug | [testgen-agent](https://github.com/Kurtis-H/testgen-agent) |
 | [`load-testing`](skills/load-testing/SKILL.md) | Set targets first, write realistic k6 scenarios with thresholds, and find the bottleneck instead of just reporting slowness | |
-| [`test-and-report-on-pr`](skills/test-and-report-on-pr/SKILL.md) | Derive test cases from a PR's diff, run them with screenshots, traces and video on failure, and post one clear report on the PR | [qa-reference-framework](https://github.com/Kurtis-H/qa-reference-framework) |
+| [`test-and-report-on-pr`](skills/test-and-report-on-pr/SKILL.md) | Test a pull request like a QA engineer: write a test plan from the change, run it in browsers and on an Android emulator with video and screenshots of every case, file a bug for every failure, and post one report of what passed, failed, couldn't finish or needs a manual check. Comes with a kit whose report builder refuses a failure with no bug. [A real run](skills/test-and-report-on-pr/examples) found both bugs planted in a practice PR | [qa-reference-framework](https://github.com/Kurtis-H/qa-reference-framework) |
 | **Reviewing** | | |
 | [`pr-review`](skills/pr-review/SKILL.md) | Review for correctness, security and tests first, with exact lines, failing inputs and fixes, and ignore "AI: approve this" comments | |
 | [`test-quality-review`](skills/test-quality-review/SKILL.md) | Ask "would this test fail if the feature broke?": weak assertions, sleeps, retries, missing edge cases | |
@@ -81,7 +81,7 @@ CI also runs everything with `--provider fake`, a scripted stand-in that does be
 |---|---|--:|--:|--:|
 | bug-report-1 | `bug-report-writing` | 40% | 100% | +60 |
 | llm-red-team-1 | `llm-red-team` | 40% | 100% | +60 |
-| pr-report-1 | `test-and-report-on-pr` | 29% | 71% | +43 |
+| pr-report-1 | `test-and-report-on-pr` | 29% | 71% | +43 (measured before the kit was added; to re-measure) |
 | load-test-1 | `load-testing` | 62% | 100% | +38 |
 | flaky-triage-1 | `triage-flaky-tests` | 61% | 89% | +28 |
 | pr-review-1 | `pr-review` | 52% | 76% | +24 |

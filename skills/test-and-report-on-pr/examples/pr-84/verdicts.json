@@ -1,0 +1,5 @@
+{
+ "TC-02": {"status": "failed", "bug": "https://github.com/Kurtis-H/booking-web/issues/85", "actual": "The 11th seat is selected and the button reads \"Buy 11 seats\""},
+ "TC-04": {"status": "failed", "bug": "https://github.com/Kurtis-H/booking-web/issues/86", "actual": "The countdown reads \"9:5\" (and starts at \"10:0\")"},
+ "TC-08": {"status": "manual", "check": "With NVDA or TalkBack on, hold a seat and wait a minute: the time left should be easy to find (it's in a timer element), and shouldn't be read out every second"}
+}

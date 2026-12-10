@@ -24,9 +24,15 @@ jobs:
       - name: Type check (mypy)
         run: mypy --ignore-missing-imports evals/src
       - name: Tests with coverage (fails under 80%)
-        run: pytest -q --cov=skill_evals --cov-report=term-missing --cov-fail-under=80
+        run: pytest -q --cov=skill_evals --cov-report=term-missing --cov-fail-under=80 --junitxml=reports/junit.xml
       - name: Dependency vulnerability audit
         run: pip-audit --skip-editable
+      - name: Report results to the quality dashboard
+        if: always()
+        uses: Kurtis-H/quality-dashboard/report@6a1ab0046ad94806e493b26bade083f79aee2797 # main
+        with:
+          results: |
+            junit Unit tests: reports/junit.xml
 
   # Whole pipeline with the scripted stand-in model, including the heavy task:
   # the generated Playwright file is scored against bug-hunt-lab's real bugs.

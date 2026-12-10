@@ -1,0 +1,27 @@
+{
+  "pr": { "repo": "Kurtis-H/booking-web", "number": 74, "title": "Card form: padding, and say what's wrong with a card before buying", "head_sha": "22b3a73", "base": "main" },
+  "app": { "url": "http://localhost:4175/booking-web/", "start": "npm run build:demo && npx vite preview --mode demo --port 4175" },
+  "platforms": ["chromium", "firefox", "mobile-chrome"],
+  "changed": ["Card number, expiry and security code fields tidy what's typed", "Each card field names a mistake when you leave it", "The payment panel has padding"],
+  "cases": [
+    {
+      "id": "TC-01",
+      "title": "A mistyped card number is named when you leave the field",
+      "why": "New in this PR: the Luhn check and its message",
+      "kind": "automated",
+      "platforms": ["chromium", "firefox", "mobile-chrome"],
+      "steps": ["Sign in with the demo account", "Pick a seat on Jazz at the Grand", "Type 4242 4242 4242 4241 in Card number", "Press Tab"],
+      "expected": "\"That card number isn't valid. Check the digits.\" under the field, and Buy stays off"
+    },
+    {
+      "id": "TC-02",
+      "title": "A screen reader announces the card error",
+      "why": "The PR ties each message to its field with aria-describedby; only a real screen reader proves it is read out",
+      "kind": "manual",
+      "platforms": [],
+      "steps": ["Turn on NVDA or VoiceOver", "Leave Card number with a short number"],
+      "expected": "The error is read out with the field"
+    }
+  ],
+  "not_tested": ["Real card payments: the demo takes test cards only"]
+}

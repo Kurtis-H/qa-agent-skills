@@ -1,0 +1,158 @@
+{
+ "pr": {
+  "repo": "Kurtis-H/booking-web",
+  "number": 84,
+  "title": "Practice PR for the QA skill: seat picking and holds",
+  "head_sha": "d7d6100f1e77ee2fa8f05acebf859544e06ec708",
+  "base": "main"
+ },
+ "app": {
+  "url": "http://localhost:4177/booking-web/",
+  "start": "npm run build:demo && npx vite preview --mode demo --port 4177"
+ },
+ "platforms": [
+  "chromium",
+  "firefox",
+  "mobile-chrome"
+ ],
+ "platforms_not_run": {
+  "firefox": "Firefox isn't installed on the machine this run used (Chromium only)"
+ },
+ "changed": [
+  "Seat picking, up to the 10-seat limit",
+  "Holding seats for 10 minutes, with a countdown"
+ ],
+ "cases": [
+  {
+   "id": "TC-01",
+   "title": "An order can hold 10 seats",
+   "why": "Boundary: the event page says 'Up to 10 seats per order'",
+   "kind": "automated",
+   "platforms": [
+    "chromium",
+    "firefox",
+    "mobile-chrome"
+   ],
+   "steps": [
+    "Sign in with the demo account",
+    "Open Jazz at the Grand",
+    "Pick 10 available seats"
+   ],
+   "expected": "All 10 are selected and the button reads 'Buy 10 seats'"
+  },
+  {
+   "id": "TC-02",
+   "title": "An 11th seat can't be picked, and the page says why",
+   "why": "Boundary: the first value past the 10-seat limit",
+   "kind": "automated",
+   "platforms": [
+    "chromium",
+    "firefox",
+    "mobile-chrome"
+   ],
+   "steps": [
+    "Pick 10 seats",
+    "Try to pick an 11th"
+   ],
+   "expected": "The 11th isn't selected, the order stays at 10 seats, and the page says the limit is 10"
+  },
+  {
+   "id": "TC-03",
+   "title": "Holding seats starts a 10-minute countdown",
+   "why": "README: hold seats for 10 minutes, with a countdown",
+   "kind": "automated",
+   "platforms": [
+    "chromium",
+    "firefox",
+    "mobile-chrome"
+   ],
+   "steps": [
+    "Pick a seat",
+    "Hold for 10 minutes"
+   ],
+   "expected": "A countdown near 10:00, in minutes and two-digit seconds"
+  },
+  {
+   "id": "TC-04",
+   "title": "The countdown keeps two-digit seconds",
+   "why": "Boundary of the time format: seconds below 10",
+   "kind": "automated",
+   "platforms": [
+    "chromium",
+    "firefox",
+    "mobile-chrome"
+   ],
+   "steps": [
+    "Pick a seat and hold it",
+    "Let the clock run to 5 seconds past a minute"
+   ],
+   "expected": "Reads like 9:05, not 9:5"
+  },
+  {
+   "id": "TC-05",
+   "title": "Releasing a hold puts the seats back on sale",
+   "why": "README: you can release a hold at any time",
+   "kind": "automated",
+   "platforms": [
+    "chromium",
+    "firefox",
+    "mobile-chrome"
+   ],
+   "steps": [
+    "Pick a seat and hold it",
+    "Release the hold"
+   ],
+   "expected": "The countdown goes and the seat is available again"
+  },
+  {
+   "id": "TC-06",
+   "title": "Held seats can still be bought",
+   "why": "Regression: the hold flow ends in a purchase",
+   "kind": "automated",
+   "platforms": [
+    "chromium",
+    "firefox",
+    "mobile-chrome"
+   ],
+   "steps": [
+    "Pick a seat and hold it",
+    "Fill the test card",
+    "Buy"
+   ],
+   "expected": "The order is confirmed"
+  },
+  {
+   "id": "TC-07",
+   "title": "When a hold runs out, the page says so and the seats go back on sale",
+   "why": "README: when a hold runs out the page says so",
+   "kind": "automated",
+   "platforms": [
+    "chromium",
+    "firefox",
+    "mobile-chrome"
+   ],
+   "steps": [
+    "Pick a seat and hold it",
+    "Let 10 minutes pass"
+   ],
+   "expected": "A message that the hold ended, and the seat is available again"
+  },
+  {
+   "id": "TC-08",
+   "title": "A screen reader user hears the hold time without being flooded",
+   "why": "The countdown changes every second; a live region that announces each tick would drown out everything else",
+   "kind": "manual",
+   "platforms": [],
+   "steps": [
+    "Turn on NVDA or TalkBack",
+    "Hold a seat and wait a minute"
+   ],
+   "expected": "The time left is easy to find, and isn't read out every second"
+  }
+ ],
+ "not_tested": [
+  "The waitlist offer, which also uses a hold: it needs a sold-out event and a second buyer",
+  "Safari and iOS: no WebKit browser on this machine"
+ ],
+ "report_url": "https://github.com/Kurtis-H/booking-web/tree/qa-evidence/pr-84"
+}

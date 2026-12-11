@@ -23,10 +23,14 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
+
+# Playwright colors its errors for a terminal; a comment shows the codes as junk.
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 STATUSES = ("failed", "blocked", "manual", "flaky", "passed")
 LABEL = {
@@ -98,7 +102,7 @@ def playwright_runs(report: dict, run_dir: Path) -> dict[str, list[Run]]:
                 run = Run(platform=test.get("projectName", ""), outcome=outcome)
                 for r in results:
                     for err in r.get("errors", []) or ([r["error"]] if r.get("error") else []):
-                        msg = (err.get("message") or "").strip()
+                        msg = ANSI.sub("", err.get("message") or "").strip()
                         if msg and not run.error:
                             run.error = msg.splitlines()[0][:300]
                 for a in last.get("attachments", []):
@@ -191,7 +195,7 @@ def _status_from_runs(case: Case) -> str:
     return "passed"
 
 
-def check(cases: list[Case]) -> list[str]:
+def check(cases: list[Case], triage: bool = False) -> list[str]:
     """Every broken rule, as a sentence. Empty means the report may be written."""
     problems = []
     for c in cases:
@@ -204,7 +208,7 @@ def check(cases: list[Case]) -> list[str]:
                 else f"{c.id}: unknown status {c.status!r}"
             )
             continue
-        if c.status == "failed" and not c.bug:
+        if c.status == "failed" and not c.bug and not triage:
             problems.append(f"{c.id} failed but links no bug: file one and put its URL in verdicts.json")
         if c.status == "blocked" and not c.reason:
             problems.append(f"{c.id} couldn't finish but doesn't say why")
@@ -238,7 +242,9 @@ def _link(path: str, base: str) -> str:
     return f"{base.rstrip('/')}/{path}" if base else path
 
 
-def _evidence_md(c: Case, base: str) -> str:
+def _evidence_md(c: Case, base: str, bundle_only: bool = False) -> str:
+    if bundle_only:  # files have no URL of their own; the comment links the bundle once
+        return ""
     bits = []
     for r in c.runs:
         if r.outcome == "skipped":
@@ -251,9 +257,10 @@ def _evidence_md(c: Case, base: str) -> str:
     return "; ".join(bits)
 
 
-def markdown(plan: dict, cases: list[Case], base: str = "") -> str:
+def markdown(plan: dict, cases: list[Case], base: str = "", triage: bool = False) -> str:
     by = {s: [c for c in cases if c.status == s] for s in STATUSES}
     pr = plan.get("pr", {})
+    bundle_only = not base and bool(plan.get("report_url"))
     head = (
         f"## QA report: {len(by['passed'])} passed · {len(by['failed'])} failed · "
         f"{len(by['blocked'])} couldn't finish · {len(by['manual'])} need a manual check"
@@ -277,12 +284,17 @@ def markdown(plan: dict, cases: list[Case], base: str = "") -> str:
 
     if by["failed"]:
         out.append("### Failures")
+        if triage and any(not c.bug for c in by["failed"]):
+            out.append(
+                "An automated run can't tell a product bug from a broken test. Before anything is filed, "
+                "a person (or the QA skill) re-runs the case, reads the trace and checks it against main."
+            )
         for c in by["failed"]:
-            out.append(f"**{c.id} {c.title}**: bug {c.bug}")
+            out.append(f"**{c.id} {c.title}**: " + (f"bug {c.bug}" if c.bug else "needs triage, no bug filed yet"))
             out.extend(f"{i}. {s}" for i, s in enumerate(c.steps, 1))
             actual = c.actual or next((r.error for r in c.runs if r.error), "")
             out.append(f"Expected: {c.expected} · Actual: {actual}")
-            ev = _evidence_md(c, base)
+            ev = _evidence_md(c, base, bundle_only)
             if ev:
                 out.append(f"Evidence: {ev}")
             out.append("")
@@ -306,7 +318,7 @@ def markdown(plan: dict, cases: list[Case], base: str = "") -> str:
     if by["passed"]:
         out.append(f"<details><summary>Passed ({len(by['passed'])})</summary>\n")
         for c in by["passed"]:
-            ev = _evidence_md(c, base)
+            ev = _evidence_md(c, base, bundle_only)
             out.append(f"- **{c.id} {c.title}**" + (f" ({ev})" if ev else ""))
         out.append("\n</details>\n")
     if plan.get("not_tested"):
@@ -400,19 +412,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--evidence-base", default="", help="URL the run folder is published at, for the PR comment's links"
     )
+    ap.add_argument(
+        "--triage",
+        action="store_true",
+        help="an unattended run (CI): allow failures with no bug yet, and say they need triage",
+    )
     args = ap.parse_args(argv)
     try:
         plan, cases = load(args.run_dir)
     except (RuleError, FileNotFoundError, json.JSONDecodeError) as err:
         print(f"report: {err}", file=sys.stderr)
         return 1
-    problems = check(cases)
+    problems = check(cases, triage=args.triage)
     if problems:
         print("report: not written, because:", file=sys.stderr)
         for p in problems:
             print(f"  - {p}", file=sys.stderr)
         return 1
-    (args.run_dir / "report.md").write_text(markdown(plan, cases, args.evidence_base))
+    (args.run_dir / "report.md").write_text(markdown(plan, cases, args.evidence_base, triage=args.triage))
     (args.run_dir / "report.html").write_text(html_report(plan, cases))
     counts = {s: sum(c.status == s for c in cases) for s in STATUSES}
     print("report: " + ", ".join(f"{n} {LABEL[s].lower()}" for s, n in counts.items() if n))

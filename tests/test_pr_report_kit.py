@@ -259,3 +259,17 @@ def test_triage_mode_still_refuses_everything_else(tmp_path, capsys):
     err = capsys.readouterr().err
     assert "TC-01 on chromium has no video" in err and "TC-02 has no outcome" in err
     assert "links no bug" not in err
+
+
+def test_a_comment_with_only_a_bundle_link_has_no_dead_per_file_links(tmp_path):
+    # A CI run uploads the run folder as one artifact: a single file in it has no URL of
+    # its own, so the comment links the bundle once and doesn't list paths that 404.
+    run = make_run(tmp_path, [case("TC-01")], [("TC-01", "a", ONE_FAILS)], verdicts={})
+    plan, cases, _ = build(run)
+    plan["report_url"] = "https://github.com/o/r/actions/runs/1"
+    md = report.markdown(plan, cases, triage=True)
+    assert "Every video, screenshot and trace: https://github.com/o/r/actions/runs/1" in md
+    assert "Evidence:" not in md and "[video](" not in md
+    # With a base URL, each file is still linked.
+    md = report.markdown(plan, cases, "https://x.test/run", triage=True)
+    assert "[video](https://x.test/run/" in md

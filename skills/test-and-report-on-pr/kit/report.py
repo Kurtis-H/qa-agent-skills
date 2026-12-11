@@ -238,7 +238,9 @@ def _link(path: str, base: str) -> str:
     return f"{base.rstrip('/')}/{path}" if base else path
 
 
-def _evidence_md(c: Case, base: str) -> str:
+def _evidence_md(c: Case, base: str, bundle_only: bool = False) -> str:
+    if bundle_only:  # files have no URL of their own; the comment links the bundle once
+        return ""
     bits = []
     for r in c.runs:
         if r.outcome == "skipped":
@@ -254,6 +256,7 @@ def _evidence_md(c: Case, base: str) -> str:
 def markdown(plan: dict, cases: list[Case], base: str = "", triage: bool = False) -> str:
     by = {s: [c for c in cases if c.status == s] for s in STATUSES}
     pr = plan.get("pr", {})
+    bundle_only = not base and bool(plan.get("report_url"))
     head = (
         f"## QA report: {len(by['passed'])} passed · {len(by['failed'])} failed · "
         f"{len(by['blocked'])} couldn't finish · {len(by['manual'])} need a manual check"
@@ -287,7 +290,7 @@ def markdown(plan: dict, cases: list[Case], base: str = "", triage: bool = False
             out.extend(f"{i}. {s}" for i, s in enumerate(c.steps, 1))
             actual = c.actual or next((r.error for r in c.runs if r.error), "")
             out.append(f"Expected: {c.expected} · Actual: {actual}")
-            ev = _evidence_md(c, base)
+            ev = _evidence_md(c, base, bundle_only)
             if ev:
                 out.append(f"Evidence: {ev}")
             out.append("")
@@ -311,7 +314,7 @@ def markdown(plan: dict, cases: list[Case], base: str = "", triage: bool = False
     if by["passed"]:
         out.append(f"<details><summary>Passed ({len(by['passed'])})</summary>\n")
         for c in by["passed"]:
-            ev = _evidence_md(c, base)
+            ev = _evidence_md(c, base, bundle_only)
             out.append(f"- **{c.id} {c.title}**" + (f" ({ev})" if ev else ""))
         out.append("\n</details>\n")
     if plan.get("not_tested"):

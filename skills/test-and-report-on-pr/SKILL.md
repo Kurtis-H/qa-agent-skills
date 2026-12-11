@@ -105,7 +105,10 @@ Fix what it names. Don't edit `report.md` to get around it.
 
 An unattended run (CI replaying saved cases against a preview) can't triage, so it runs
 `report.py --triage`: a failure with no bug yet is reported as needing triage, and every
-other rule still holds. Triage it with step 4 before anyone treats it as a bug.
+other rule still holds. Triage it with step 4 before anyone treats it as a bug. When CI
+uploads the run folder as one artifact, put the run's URL in the plan's `report_url` and
+leave out `--evidence-base`: the comment then links the bundle once instead of file paths
+that would 404.
 
 The comment lists failures first (each with its bug, steps, expected and actual, and
 evidence), then flaky, couldn't finish and needs a manual check, then passes collapsed

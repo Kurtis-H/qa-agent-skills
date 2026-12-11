@@ -23,10 +23,14 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
+
+# Playwright colors its errors for a terminal; a comment shows the codes as junk.
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 STATUSES = ("failed", "blocked", "manual", "flaky", "passed")
 LABEL = {
@@ -98,7 +102,7 @@ def playwright_runs(report: dict, run_dir: Path) -> dict[str, list[Run]]:
                 run = Run(platform=test.get("projectName", ""), outcome=outcome)
                 for r in results:
                     for err in r.get("errors", []) or ([r["error"]] if r.get("error") else []):
-                        msg = (err.get("message") or "").strip()
+                        msg = ANSI.sub("", err.get("message") or "").strip()
                         if msg and not run.error:
                             run.error = msg.splitlines()[0][:300]
                 for a in last.get("attachments", []):

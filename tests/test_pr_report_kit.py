@@ -273,3 +273,19 @@ def test_a_comment_with_only_a_bundle_link_has_no_dead_per_file_links(tmp_path):
     # With a base URL, each file is still linked.
     md = report.markdown(plan, cases, "https://x.test/run", triage=True)
     assert "[video](https://x.test/run/" in md
+
+
+def test_a_playwright_error_reaches_the_comment_without_terminal_colors(tmp_path):
+    # Playwright colors its error messages for the terminal; in a PR comment the escape
+    # codes show up as junk like "[2mexpect([22m".
+    colored = "Error: \x1b[2mexpect(\x1b[22m\x1b[31mlocator\x1b[39m\x1b[2m).\x1b[22mtoBeVisible\x1b[2m()\x1b[22m failed"
+    run = make_run(
+        tmp_path,
+        [case("TC-01")],
+        [("TC-01", "a", [pw_test("chromium", "unexpected", error=colored), BOTH_PASS[1]])],
+        verdicts={},
+    )
+    plan, cases, _ = build(run)
+    md = report.markdown(plan, cases, triage=True)
+    assert "Actual: Error: expect(locator).toBeVisible() failed" in md
+    assert "\x1b" not in md and "\x1b" not in report.html_report(plan, cases)

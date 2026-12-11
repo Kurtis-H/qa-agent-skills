@@ -103,6 +103,10 @@ says why, when:
 
 Fix what it names. Don't edit `report.md` to get around it.
 
+An unattended run (CI replaying saved cases against a preview) can't triage, so it runs
+`report.py --triage`: a failure with no bug yet is reported as needing triage, and every
+other rule still holds. Triage it with step 4 before anyone treats it as a bug.
+
 The comment lists failures first (each with its bug, steps, expected and actual, and
 evidence), then flaky, couldn't finish and needs a manual check, then passes collapsed
 in `<details>`, then what wasn't tested. Before posting:

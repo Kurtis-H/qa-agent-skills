@@ -191,7 +191,7 @@ def _status_from_runs(case: Case) -> str:
     return "passed"
 
 
-def check(cases: list[Case]) -> list[str]:
+def check(cases: list[Case], triage: bool = False) -> list[str]:
     """Every broken rule, as a sentence. Empty means the report may be written."""
     problems = []
     for c in cases:
@@ -204,7 +204,7 @@ def check(cases: list[Case]) -> list[str]:
                 else f"{c.id}: unknown status {c.status!r}"
             )
             continue
-        if c.status == "failed" and not c.bug:
+        if c.status == "failed" and not c.bug and not triage:
             problems.append(f"{c.id} failed but links no bug: file one and put its URL in verdicts.json")
         if c.status == "blocked" and not c.reason:
             problems.append(f"{c.id} couldn't finish but doesn't say why")
@@ -251,7 +251,7 @@ def _evidence_md(c: Case, base: str) -> str:
     return "; ".join(bits)
 
 
-def markdown(plan: dict, cases: list[Case], base: str = "") -> str:
+def markdown(plan: dict, cases: list[Case], base: str = "", triage: bool = False) -> str:
     by = {s: [c for c in cases if c.status == s] for s in STATUSES}
     pr = plan.get("pr", {})
     head = (
@@ -277,8 +277,13 @@ def markdown(plan: dict, cases: list[Case], base: str = "") -> str:
 
     if by["failed"]:
         out.append("### Failures")
+        if triage and any(not c.bug for c in by["failed"]):
+            out.append(
+                "An automated run can't tell a product bug from a broken test. Before anything is filed, "
+                "a person (or the QA skill) re-runs the case, reads the trace and checks it against main."
+            )
         for c in by["failed"]:
-            out.append(f"**{c.id} {c.title}**: bug {c.bug}")
+            out.append(f"**{c.id} {c.title}**: " + (f"bug {c.bug}" if c.bug else "needs triage, no bug filed yet"))
             out.extend(f"{i}. {s}" for i, s in enumerate(c.steps, 1))
             actual = c.actual or next((r.error for r in c.runs if r.error), "")
             out.append(f"Expected: {c.expected} · Actual: {actual}")
@@ -400,19 +405,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--evidence-base", default="", help="URL the run folder is published at, for the PR comment's links"
     )
+    ap.add_argument(
+        "--triage",
+        action="store_true",
+        help="an unattended run (CI): allow failures with no bug yet, and say they need triage",
+    )
     args = ap.parse_args(argv)
     try:
         plan, cases = load(args.run_dir)
     except (RuleError, FileNotFoundError, json.JSONDecodeError) as err:
         print(f"report: {err}", file=sys.stderr)
         return 1
-    problems = check(cases)
+    problems = check(cases, triage=args.triage)
     if problems:
         print("report: not written, because:", file=sys.stderr)
         for p in problems:
             print(f"  - {p}", file=sys.stderr)
         return 1
-    (args.run_dir / "report.md").write_text(markdown(plan, cases, args.evidence_base))
+    (args.run_dir / "report.md").write_text(markdown(plan, cases, args.evidence_base, triage=args.triage))
     (args.run_dir / "report.html").write_text(html_report(plan, cases))
     counts = {s: sum(c.status == s for c in cases) for s in STATUSES}
     print("report: " + ", ".join(f"{n} {LABEL[s].lower()}" for s, n in counts.items() if n))

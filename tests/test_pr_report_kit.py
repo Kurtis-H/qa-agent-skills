@@ -238,3 +238,24 @@ def test_a_platform_skipped_without_a_reason_is_refused(tmp_path):
     )
     *_, problems = build(run)
     assert "TC-01 didn't run on mobile-chrome but doesn't say why" in problems
+
+
+def test_an_unattended_run_reports_a_failure_as_needing_triage(tmp_path):
+    run = make_run(tmp_path, [case("TC-01")], [("TC-01", "a", ONE_FAILS)], verdicts={})
+    assert report.main([str(run), "--triage"]) == 0
+    md = (run / "report.md").read_text()
+    assert "**TC-01 behavior TC-01**: needs triage, no bug filed yet" in md
+    assert "re-runs the case, reads the trace and checks it against main" in md
+
+
+def test_triage_mode_still_refuses_everything_else(tmp_path, capsys):
+    run = make_run(
+        tmp_path,
+        [case("TC-01"), case("TC-02")],
+        [("TC-01", "a", [pw_test("chromium", "unexpected", video=False), BOTH_PASS[1]])],
+        verdicts={},
+    )
+    assert report.main([str(run), "--triage"]) == 1
+    err = capsys.readouterr().err
+    assert "TC-01 on chromium has no video" in err and "TC-02 has no outcome" in err
+    assert "links no bug" not in err
